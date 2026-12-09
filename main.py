@@ -91,6 +91,10 @@ async def lifespan(app: FastAPI):
     settings_svc = SettingsService()
     await settings_svc.load()
 
+    # 绑定设置供出站请求的反代端点改写读取（缺失则 gql_endpoint 等配置不生效）
+    from app.core.monitor import bind_settings
+    bind_settings(settings_svc)
+
     manager = RecorderManager(settings_svc)
     scheduler = PollingScheduler(manager, settings_svc)
 
