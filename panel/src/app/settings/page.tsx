@@ -518,117 +518,115 @@ export default function SettingsPage() {
               </Row>
             </Card>
           </Col>
-        </Row>
 
-      <Row gutter={[16, 16]} style={{ alignItems: "stretch" }}>
-        <Col xs={24} xl={12} style={{ display: "flex" }}>
-          <Card title="平台登录" loading={isLoading} style={{ width: "100%" }}>
-            <Space orientation="vertical" size={8} style={{ width: "100%" }}>
-              <Alert
-                type="info"
-                showIcon
-                message="此处 Cookie 为对应平台的兜底登录凭证（房间未单独配置 Cookie 时生效）。每个平台限一行。"
-              />
-              <Table<CredRow>
-                size="small"
-                rowKey={(_, index) => String(index)}
-                dataSource={creds}
-                pagination={false}
-                columns={
-                  [
-                    {
-                      title: "平台",
-                      width: 160,
-                      dataIndex: "platform",
-                      render: (_, record, index) => (
-                        <Select
-                          showSearch
-                          optionFilterProp="label"
-                          style={{ width: "100%" }}
-                          placeholder="选择平台"
-                          value={record.platform || undefined}
-                          options={(platforms ?? [])
-                            .filter((p) => p.key === record.platform || !creds.some((r) => r.platform === p.key))
-                            .map((p) => ({ value: p.key, label: p.name }))}
-                          onChange={(v) =>
-                            updateCreds(creds.map((r, i) => (i === index ? { ...r, platform: v } : r)))
-                          }
-                        />
-                      ),
-                    },
-                    {
-                      title: "Cookie",
-                      dataIndex: "cookie",
-                      render: (_, record, index) => (
-                        <Input.TextArea
-                          autoSize={{ minRows: 1, maxRows: 4 }}
-                          placeholder="粘贴该平台的 Cookie（选填）"
-                          value={record.cookie}
-                          onChange={(e) =>
-                            updateCreds(
-                              creds.map((r, i) => (i === index ? { ...r, cookie: e.target.value } : r)),
-                              false,
-                            )
-                          }
-                          onBlur={() => flushAutoSave(true)}
-                        />
-                      ),
-                    },
-                    {
-                      title: "操作",
-                      width: 70,
-                      render: (_, __, index) => (
-                        <Button
-                          type="link"
-                          danger
-                          size="small"
-                          onClick={() => updateCreds(creds.filter((_, i) => i !== index))}
-                        >
-                          删除
-                        </Button>
-                      ),
-                    },
-                  ] as ColumnsType<CredRow>
-                }
-              />
-              <Button onClick={() => updateCreds([...creds, { platform: "", cookie: "" }])}>添加平台行</Button>
-            </Space>
-          </Card>
-        </Col>
-
-        <Col xs={24} xl={12} style={{ display: "flex" }}>
-          <Card title="关于与令牌" style={{ width: "100%" }}>
-            <Space orientation="vertical" size={12} style={{ width: "100%" }}>
-              <Alert
-                type="info"
-                showIcon
-                message="令牌保存在服务端 settings.json；设置后所有接口与 WebSocket 均需携带，登录界面需填写一致令牌。留空表示不启用鉴权。"
-              />
-              <Form.Item
-                name="access_token"
-                label="访问令牌"
-                style={{ maxWidth: 480, marginBottom: 12 }}
-              >
-                <Input.Password
-                  placeholder="留空表示不启用鉴权"
-                  autoComplete="new-password"
+          <Col xs={24} xl={12} style={{ display: "flex" }}>
+            <Card title="平台登录" loading={isLoading} style={{ width: "100%" }}>
+              <Space orientation="vertical" size={8} style={{ width: "100%" }}>
+                <Alert
+                  type="info"
+                  showIcon
+                  message="此处 Cookie 为对应平台的兜底登录凭证（房间未单独配置 Cookie 时生效）。每个平台限一行。"
                 />
-              </Form.Item>
-              <Form.Item
-                name="allowed_origins"
-                label="允许跨域的来源"
-                extra="面板与服务端不在同一地址时需要，留空表示只允许本机。每行一个完整来源（协议+域名+端口）。"
-                style={{ maxWidth: 480, marginBottom: 12 }}
-              >
-                <Input.TextArea rows={3} placeholder="https://streamget.02000721.xyz" />
-              </Form.Item>
-              <Typography.Text type="secondary">
-                StreamGet 录播台 v{summary?.version ?? "…"} · 基于 streamget（流地址解析）+ FFmpeg（录制）
-              </Typography.Text>
-            </Space>
-          </Card>
-        </Col>
-      </Row>
+                <Table<CredRow>
+                  size="small"
+                  rowKey={(_, index) => String(index)}
+                  dataSource={creds}
+                  pagination={false}
+                  columns={
+                    [
+                      {
+                        title: "平台",
+                        width: 160,
+                        dataIndex: "platform",
+                        render: (_, record, index) => (
+                          <Select
+                            showSearch
+                            optionFilterProp="label"
+                            style={{ width: "100%" }}
+                            placeholder="选择平台"
+                            value={record.platform || undefined}
+                            options={(platforms ?? [])
+                              .filter((p) => p.key === record.platform || !creds.some((r) => r.platform === p.key))
+                              .map((p) => ({ value: p.key, label: p.name }))}
+                            onChange={(v) =>
+                              updateCreds(creds.map((r, i) => (i === index ? { ...r, platform: v } : r)))
+                            }
+                          />
+                        ),
+                      },
+                      {
+                        title: "Cookie",
+                        dataIndex: "cookie",
+                        render: (_, record, index) => (
+                          <Input.TextArea
+                            autoSize={{ minRows: 1, maxRows: 4 }}
+                            placeholder="粘贴该平台的 Cookie（选填）"
+                            value={record.cookie}
+                            onChange={(e) =>
+                              updateCreds(
+                                creds.map((r, i) => (i === index ? { ...r, cookie: e.target.value } : r)),
+                                false,
+                              )
+                            }
+                            onBlur={() => flushAutoSave(true)}
+                          />
+                        ),
+                      },
+                      {
+                        title: "操作",
+                        width: 70,
+                        render: (_, __, index) => (
+                          <Button
+                            type="link"
+                            danger
+                            size="small"
+                            onClick={() => updateCreds(creds.filter((_, i) => i !== index))}
+                          >
+                            删除
+                          </Button>
+                        ),
+                      },
+                    ] as ColumnsType<CredRow>
+                  }
+                />
+                <Button onClick={() => updateCreds([...creds, { platform: "", cookie: "" }])}>添加平台行</Button>
+              </Space>
+            </Card>
+          </Col>
+
+          <Col xs={24} xl={12} style={{ display: "flex" }}>
+            <Card title="关于与令牌" style={{ width: "100%" }}>
+              <Space orientation="vertical" size={12} style={{ width: "100%" }}>
+                <Alert
+                  type="info"
+                  showIcon
+                  message="令牌保存在服务端 settings.json；设置后所有接口与 WebSocket 均需携带，登录界面需填写一致令牌。留空表示不启用鉴权。"
+                />
+                <Form.Item
+                  name="access_token"
+                  label="访问令牌"
+                  style={{ maxWidth: 480, marginBottom: 12 }}
+                >
+                  <Input.Password
+                    placeholder="留空表示不启用鉴权"
+                    autoComplete="new-password"
+                  />
+                </Form.Item>
+                <Form.Item
+                  name="allowed_origins"
+                  label="允许跨域的来源"
+                  extra="面板与服务端不在同一地址时需要，留空表示只允许本机。每行一个完整来源（协议+域名+端口）。"
+                  style={{ maxWidth: 480, marginBottom: 12 }}
+                >
+                  <Input.TextArea rows={3} placeholder="https://streamget.02000721.xyz" />
+                </Form.Item>
+                <Typography.Text type="secondary">
+                  StreamGet 录播台 v{summary?.version ?? "…"} · 基于 streamget（流地址解析）+ FFmpeg（录制）
+                </Typography.Text>
+              </Space>
+            </Card>
+          </Col>
+        </Row>
       </Form>
       </div>
     </Space>
