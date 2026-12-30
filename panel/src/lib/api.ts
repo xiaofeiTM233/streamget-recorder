@@ -177,7 +177,7 @@ export function useRoomMutations() {
 export function useSettingsMutation() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (updates: Record<string, string | number | boolean>) =>
+    mutationFn: (updates: Record<string, string | number | boolean | string[]>) =>
       api<SettingsPayload>("/api/settings", { method: "PUT", body: JSON.stringify(updates) }),
     onSuccess: (data) => qc.setQueryData(["settings"], data),
   });

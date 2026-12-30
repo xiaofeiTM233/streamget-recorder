@@ -43,8 +43,26 @@ DEFAULTS: dict[str, object] = {
     "platform_credentials": "[]",  # 平台登录凭证 JSON 数组：[{"platform":"x","cookie":""}]，房间未配 Cookie 时的兜底（streamget 仅支持 Cookie 登录）
     "reconnect_backoff_max": 300,  # 断流/失败重试的最大退避（秒）
     "access_token": "",          # 访问令牌：非空时 REST 与 WS 均需携带（设置页可改，登录界面需填写一致令牌）
+    # 允许跨域访问的来源白名单（协议+域名+端口，精确匹配），本机回环来源始终放行
+    "allowed_origins": ["https://streamget.02000721.xyz"],
     "file_template": "{platform}/{anchor}/{datetime}_{title}",  # 保存路径模板，占位符：platform/platform_name/anchor/title/remark/room_id/session_id/datetime/date/time/year/month/day/hour/minute/second/quality
 }
+
+
+# 来源归一：去首尾空白与尾部斜杠并去重，缺少 http:// 或 https:// 协议的条目拒绝保存
+def normalize_origins(values: object) -> list[str]:
+    if not isinstance(values, list):
+        raise ValueError("允许的来源必须是字符串列表")
+    origins: list[str] = []
+    for item in values:
+        origin = str(item).strip().rstrip("/")
+        if not origin:
+            continue
+        if not origin.startswith(("http://", "https://")):
+            raise ValueError(f"来源 {origin} 缺少 http:// 或 https:// 协议")
+        if origin not in origins:
+            origins.append(origin)
+    return origins
 
 
 class SettingsService:
@@ -110,6 +128,11 @@ class SettingsService:
                 return int(float(raw))
             if isinstance(default, float):
                 return float(raw)
+            if isinstance(default, list):
+                # 列表项统一为去空白的字符串并丢弃空项，存储值不是列表时回退默认值
+                if not isinstance(raw, list):
+                    return default
+                return [str(item).strip() for item in raw if str(item).strip()]
             return str(raw)
         except (ValueError, TypeError):
             logger.warning("设置项 {} 值非法: {!r}，回退默认值", key, raw)
@@ -122,6 +145,9 @@ class SettingsService:
         unknown = set(updates) - set(DEFAULTS)
         if unknown:
             raise ValueError(f"未知设置项: {', '.join(sorted(unknown))}")
+        if "allowed_origins" in updates:
+            # 来源在保存时归一并校验协议，不合规条目直接拒绝，避免残缺来源进入白名单
+            updates = {**updates, "allowed_origins": normalize_origins(updates["allowed_origins"])}
         async with self._lock:
             self._cache.update({k: v for k, v in updates.items() if v is not None})
             self._persist()

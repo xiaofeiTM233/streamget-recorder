@@ -103,7 +103,7 @@ export interface BrowseResult {
 }
 
 export interface SettingsPayload {
-  settings: Record<string, string | number | boolean>;
+  settings: Record<string, string | number | boolean | string[]>;
   record_dir: string;
 }
 

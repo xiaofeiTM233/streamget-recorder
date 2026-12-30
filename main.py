@@ -5,6 +5,7 @@
 
 import asyncio
 import json
+import re
 import sys
 import time
 from contextlib import asynccontextmanager, suppress
@@ -14,6 +15,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from loguru import logger
+from starlette.types import ASGIApp
 
 from app.__version__ import __version__
 from app.api import api_router, ws_router
@@ -27,6 +29,23 @@ from app.settings_service import SettingsService
 from app.store import store
 
 BASE_DIR = Path(__file__).resolve().parent
+
+# 回环来源上的页面只能来自用户本机，且本地面板可能以 localhost 或 127.0.0.1 打开，因此任意端口一并放行
+LOOPBACK_ORIGIN = re.compile(r"http://(localhost|127\.0\.0\.1|\[::1\])(:\d+)?")
+
+
+class RuntimeCORSMiddleware(CORSMiddleware):
+    # 白名单存于运行时设置且可在设置页随时修改，故来源判断不走构造时固定的 allow_origins
+    def __init__(self, app: ASGIApp, settings_app: FastAPI, **kwargs: object) -> None:
+        super().__init__(app, **kwargs)
+        self._settings_app = settings_app
+
+    # 白名单按精确相等匹配，回环来源单独放行
+    def is_allowed_origin(self, origin: str) -> bool:
+        if LOOPBACK_ORIGIN.fullmatch(origin):
+            return True
+        settings_svc = getattr(self._settings_app.state, "settings_svc", None)
+        return settings_svc is not None and origin in settings_svc.get("allowed_origins")
 
 
 async def retention_cleanup_loop(settings_svc: SettingsService) -> None:
@@ -134,11 +153,13 @@ def create_app() -> FastAPI:
         openapi_url="/api/openapi.json",
     )
     app.add_middleware(
-        CORSMiddleware,
-        allow_origins=["*"],
+        RuntimeCORSMiddleware,
+        settings_app=app,
         allow_credentials=False,
         allow_methods=["*"],
         allow_headers=["*"],
+        # 公网 HTTPS 面板访问本机服务端时，浏览器会在预检中要求私有网络授权，缺少该允许头实际请求会被拦截
+        allow_private_network=True,
     )
     app.include_router(api_router, prefix="/api")
     app.include_router(ws_router)  # /ws

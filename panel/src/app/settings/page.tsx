@@ -64,6 +64,7 @@ const TEXT_FIELDS = new Set([
   "max_concurrent",
   "max_concurrent_per_platform",
   "access_token",
+  "allowed_origins",
 ]);
 
 export default function SettingsPage() {
@@ -82,9 +83,10 @@ export default function SettingsPage() {
 
   useEffect(() => {
     if (data) {
-      const { proxy_record_platforms, output_format, ...rest } = data.settings;
+      const { proxy_record_platforms, output_format, allowed_origins, ...rest } = data.settings;
       form.setFieldsValue({
         ...rest,
+        allowed_origins: Array.isArray(allowed_origins) ? allowed_origins.join("\n") : "",
         // 兼容旧版本：录制格式曾可存 “audio”，迁移为清晰度“仅音频”
         quality: output_format === "audio" ? "audio" : data.settings.quality,
         output_format: output_format === "audio" ? "auto" : output_format,
@@ -115,9 +117,13 @@ export default function SettingsPage() {
       if (!Object.keys(pending).length) return;
     }
     const values = form.getFieldsValue();
-    const payload: Record<string, string | number | boolean> = { ...values };
+    const payload: Record<string, string | number | boolean | string[]> = { ...values };
     if (Array.isArray(values.proxy_record_platforms)) {
       payload.proxy_record_platforms = values.proxy_record_platforms.join(",");
+    }
+    // 来源每行一条，拆成列表交给服务端归一与协议校验
+    if (typeof values.allowed_origins === "string") {
+      payload.allowed_origins = values.allowed_origins.split("\n");
     }
     save.mutate(payload, {
       onSuccess: () => {
@@ -607,6 +613,14 @@ export default function SettingsPage() {
                   placeholder="留空表示不启用鉴权"
                   autoComplete="new-password"
                 />
+              </Form.Item>
+              <Form.Item
+                name="allowed_origins"
+                label="允许跨域的来源"
+                extra="面板与服务端不在同一地址时需要，留空表示只允许本机。每行一个完整来源（协议+域名+端口）。"
+                style={{ maxWidth: 480, marginBottom: 12 }}
+              >
+                <Input.TextArea rows={3} placeholder="https://streamget.02000721.xyz" />
               </Form.Item>
               <Typography.Text type="secondary">
                 StreamGet 录播台 v{summary?.version ?? "…"} · 基于 streamget（流地址解析）+ FFmpeg（录制）
