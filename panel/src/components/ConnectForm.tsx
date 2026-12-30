@@ -3,6 +3,7 @@
 import { LinkOutlined, KeyOutlined, LockOutlined, DisconnectOutlined } from "@ant-design/icons";
 import { App as AntApp, Button, Card, Checkbox, Form, Input, Space, Typography } from "antd";
 import { useState } from "react";
+import { normalizeBaseUrl } from "@/lib/api";
 import { useConnection } from "@/lib/connection";
 
 const { Title, Paragraph, Text } = Typography;
@@ -14,15 +15,19 @@ interface FormValues {
   autoConnect: boolean;
 }
 
+// 未保存过地址时的默认服务端地址：构建期注入的 API 地址优先，否则为本机
+function fallbackBaseUrl(): string {
+  return normalizeBaseUrl(process.env.NEXT_PUBLIC_API_BASE ?? "") || "http://127.0.0.1:5477";
+}
+
 export default function ConnectForm() {
   const { config, connecting, connect, resetAll, lastError } = useConnection();
   const { message } = AntApp.useApp();
   const [form] = Form.useForm<FormValues>();
   const [submitting, setSubmitting] = useState(false);
 
-  const defaultBase =
-    config.baseUrl ||
-    (typeof window !== "undefined" ? window.location.origin : "http://127.0.0.1:5477");
+  // 公共面板上 window.location.origin 是面板自身而非服务端，故默认地址不再取自当前页面
+  const defaultBase = config.baseUrl || fallbackBaseUrl();
 
   const onFinish = async (values: FormValues) => {
     setSubmitting(true);
@@ -156,7 +161,7 @@ export default function ConnectForm() {
             icon={<DisconnectOutlined />}
             onClick={() => {
               resetAll();
-              form.setFieldsValue({ baseUrl: window.location.origin, token: "", remember: false, autoConnect: false });
+              form.setFieldsValue({ baseUrl: fallbackBaseUrl(), token: "", remember: false, autoConnect: false });
             }}
           >
             清除已保存配置

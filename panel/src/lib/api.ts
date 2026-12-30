@@ -75,19 +75,25 @@ export async function validateConnection(baseUrl: string, token: string): Promis
   let resp: Response;
   try {
     resp = await fetch(`${normalizeBaseUrl(baseUrl)}/api/summary`, { headers });
-  } catch (e) {
-    throw new Error(`无法连接到服务端：${e instanceof Error ? e.message : String(e)}`);
+  } catch {
+    // fetch 抛异常说明请求未到达服务端，例如未启动、地址错误或被浏览器拦截
+    throw new Error("无法连接服务端，请确认服务端已启动且地址正确");
   }
   if (resp.status === 401) throw new Error("访问令牌缺失或不正确");
+  // 面板是静态站点，填成面板自身地址时同源请求落到静态服务器得到 404
+  if (resp.status === 404) throw new Error("该地址没有服务端，请填写服务端地址");
   if (!resp.ok) throw new Error(`请求失败（${resp.status}）`);
   return resp.json() as Promise<Summary>;
 }
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const headers: Record<string, string> = {
-    "Content-Type": "application/json",
     ...((init?.headers as Record<string, string>) ?? {}),
   };
+  // 仅带 body 的请求声明 JSON 类型，GET 轮询不带该头可免去未启用令牌时的跨域预检
+  if (init?.body != null && !("Content-Type" in headers)) {
+    headers["Content-Type"] = "application/json";
+  }
   if (apiToken) headers.Authorization = `Bearer ${apiToken}`;
   const resp = await fetch(`${apiBase}${path}`, { ...init, headers });
   if (!resp.ok) {
