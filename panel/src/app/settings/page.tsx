@@ -84,7 +84,6 @@ const TEXT_FIELDS = new Set([
 const SELECT_STYLE = { width: 160, maxWidth: "100%" } as const;
 
 const DEFAULT_TEMPLATE = "{platform}/{anchor}/{datetime}_{title}";
-const INTERVAL_PRESETS = [60, 120, 300];
 const CODE_FONT = "var(--ant-font-family-code, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace)";
 
 const SUM_STYLE: CSSProperties = {
@@ -843,7 +842,6 @@ export default function SettingsPage() {
   const save = useSettingsMutation();
   const [form] = Form.useForm();
   const quality = Form.useWatch("quality", form);
-  const checkInterval = Form.useWatch("check_interval", form);
   const ffmpegPath = Form.useWatch("ffmpeg_path", form);
   const ffmpegExtra = Form.useWatch("ffmpeg_extra_args", form);
   const fileTemplate = Form.useWatch("file_template", form);
@@ -855,7 +853,6 @@ export default function SettingsPage() {
   const credentialsRaw = Form.useWatch("platform_credentials", form);
   const creds = useMemo(() => parseCreds(credentialsRaw), [credentialsRaw]);
   const pendingRef = useRef<Record<string, unknown>>({});
-  const [customInterval, setCustomInterval] = useState(false);
   const [modal, setModal] = useState<ModalKind | null>(null);
 
   useEffect(() => {
@@ -911,9 +908,6 @@ export default function SettingsPage() {
   };
 
   const isAudio = quality === "audio";
-  const intervalPreset = INTERVAL_PRESETS.includes(Number(checkInterval));
-  const showIntervalInput = customInterval || !intervalPreset;
-  const intervalValue = intervalPreset && !customInterval ? String(Number(checkInterval)) : "custom";
 
   const platformList = platforms ?? [];
   const proxyPlatforms = String(proxyRaw ?? "")
@@ -1001,25 +995,7 @@ export default function SettingsPage() {
               desc="未开播时的检测周期，含 ±15% 随机浮动"
               tip={CHECK_INTERVAL_TIP}
             >
-              <Segmented
-                value={intervalValue}
-                options={[
-                  { value: "60", label: "60 秒" },
-                  { value: "120", label: "120 秒" },
-                  { value: "300", label: "300 秒" },
-                  { value: "custom", label: "自定义" },
-                ]}
-                onChange={(v) => {
-                  if (v === "custom") {
-                    setCustomInterval(true);
-                    return;
-                  }
-                  setCustomInterval(false);
-                  form.setFieldsValue({ check_interval: Number(v) });
-                  flushAutoSave(true);
-                }}
-              />
-              {showIntervalInput ? <NumField name="check_interval" min={10} max={3600} unit="秒" /> : null}
+              <NumField name="check_interval" min={10} max={3600} unit="秒" />
             </SettingRow>
             <SettingRow
               label="下播确认延迟"
