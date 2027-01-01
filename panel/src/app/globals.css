@@ -21,7 +21,7 @@ a {
   text-decoration: none;
 }
 
-/* 设置页网格：六张卡片按 3 列 × 2 行排列，窄屏回落单列 */
+/* 设置页网格：六张卡片按 3 列 × 2 行排列，窄屏依次回落 2 列与单列 */
 .settings-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -38,14 +38,13 @@ a {
   border-bottom: none;
 }
 
-.table-note {
-  padding: 10px 20px;
-  border-top: 1px solid var(--ant-color-split);
-  font-size: 12px;
-  color: var(--ant-color-text-tertiary);
+@media (max-width: 1400px) {
+  .settings-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
-@media (max-width: 1200px) {
+@media (max-width: 900px) {
   .settings-grid {
     grid-template-columns: 1fr;
   }
