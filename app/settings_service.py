@@ -23,8 +23,7 @@ DEFAULTS: dict[str, object] = {
     "output_format": "auto",     # 录制容器：auto 跟随本次拉流地址后缀 | mkv
     "audio_format": "auto",      # 音频格式：auto 自动 | aac | m4a | mp3；录视频时 auto=跟随源、aac/mp3=转码，仅音频时 auto/m4a=M4A、aac=裸流、mp3=转码
     "stream_type": "auto",       # 拉流协议优先级：auto = 库自动 | flv | hls
-    "segment_enabled": False,    # 分段录制是否开启
-    "segment_seconds": 1800,     # 视频分段时间（秒）
+    "segment_seconds": 0,        # 视频分段时间（秒），0 = 不分段
     "max_session_hours": 0,     # 单场直播最大录制时长（小时），0 = 不限制
     "min_free_disk_gb": 0.0,     # 录制空间剩余阈值（GB），不足则暂停录制，0 = 不检查
     "force_https": False,        # 强制启用 https 录制（http 流地址改写为 https）
@@ -80,6 +79,7 @@ class SettingsService:
                 if isinstance(data, dict):
                     self._migrate_audio_format(data)
                     self._migrate_output_format(data)
+                    self._migrate_segment(data)
                     self._cache = data
                     return
             except (json.JSONDecodeError, OSError) as exc:
@@ -112,6 +112,18 @@ class SettingsService:
         data.pop("delete_original_after_convert", None)
         if data.get("output_format") in ("mp4", "flv"):
             data["output_format"] = "auto"
+
+    @staticmethod
+    def _migrate_segment(data: dict) -> None:
+        """旧版分段开关并入 segment_seconds：关闭写 0，开启但缺省时恢复 1800 秒。"""
+        enabled = data.pop("segment_enabled", None)
+        if enabled is None:
+            return
+        flag = enabled if isinstance(enabled, bool) else str(enabled).lower() in ("1", "true", "yes")
+        if not flag:
+            data["segment_seconds"] = 0
+        elif int(data.get("segment_seconds") or 0) <= 0:
+            data["segment_seconds"] = 1800
 
     def get(self, key: str):
         if key not in DEFAULTS:

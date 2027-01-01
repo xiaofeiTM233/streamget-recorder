@@ -76,7 +76,6 @@ OVERRIDE_KEYS: dict[str, tuple | type] = {
     "output_format": ("auto", "mkv"),
     "audio_format": ("auto", "aac", "m4a", "mp3"),
     "stream_type": ("auto", "flv", "hls"),
-    "segment_enabled": bool,
     "segment_seconds": int,
     "max_session_hours": int,
     "force_https": bool,

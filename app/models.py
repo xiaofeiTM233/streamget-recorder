@@ -56,6 +56,11 @@ class Room:
 
     @classmethod
     def from_dict(cls, data: dict) -> "Room":
+        overrides = dict(data.get("overrides") or {})
+        # 旧版房间级分段开关并入 segment_seconds：关闭时置 0 表示不分段
+        legacy = overrides.pop("segment_enabled", None)
+        if legacy is False and "segment_seconds" not in overrides:
+            overrides["segment_seconds"] = 0
         return cls(
             id=int(data.get("id") or 0),
             platform=str(data.get("platform") or ""),
@@ -65,7 +70,7 @@ class Room:
             quality=str(data.get("quality") or "OD"),
             check_interval=data.get("check_interval"),
             cookie=str(data.get("cookie") or ""),
-            overrides=dict(data.get("overrides") or {}),
+            overrides=overrides,
             enabled=bool(data.get("enabled", True)),
             status=str(data.get("status") or "idle"),
             status_msg=str(data.get("status_msg") or ""),

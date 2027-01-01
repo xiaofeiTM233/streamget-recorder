@@ -15,7 +15,6 @@ export type RoomOverrides = Partial<{
   output_format: "auto" | "mkv";
   audio_format: "auto" | "aac" | "m4a" | "mp3";
   stream_type: "auto" | "flv" | "hls";
-  segment_enabled: boolean;
   segment_seconds: number;
   max_session_hours: number;
   force_https: boolean;

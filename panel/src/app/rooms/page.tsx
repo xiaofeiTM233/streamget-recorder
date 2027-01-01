@@ -567,22 +567,10 @@ export default function RoomsPage() {
               children: (
                 <Row gutter={[12, 8]}>
                   <Col span={8}>
-                    <Select
-                      style={{ width: "100%" }}
-                      placeholder="分段录制"
-                      allowClear
-                      value={boolVal(form.overrides.segment_enabled)}
-                      options={BOOL_OPTS}
-                      onChange={(v) =>
-                        setOv("segment_enabled", v === undefined ? undefined : v === "1")
-                      }
-                    />
-                  </Col>
-                  <Col span={8}>
                     <InputNumber
                       style={{ width: "100%" }}
-                      placeholder="分段时间(秒)"
-                      min={30}
+                      placeholder="分段秒数（0 不分段）"
+                      min={0}
                       max={86400}
                       value={form.overrides.segment_seconds}
                       onChange={(v) => setOv("segment_seconds", v ?? undefined)}

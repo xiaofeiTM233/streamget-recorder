@@ -93,6 +93,10 @@ class Recorder:
             return self._overrides[key]
         return self._settings.get(key)
 
+    def _segment_seconds(self) -> int:
+        """分段时长（秒），0 表示不分段。"""
+        return max(0, int(self._get("segment_seconds") or 0))
+
     def _platform_cookie(self, platform: str) -> str | None:
         """从设置的平台登录凭证中取该平台的 Cookie（房间未单独配置 Cookie 时的兜底）。"""
         try:
@@ -332,9 +336,7 @@ class Recorder:
                 self._write_time_subtitle(lambda: proc.returncode is None, out_path.with_suffix(".srt"))
             )
         try:
-            segment_seconds = 0
-            if bool(self._get("segment_enabled")):
-                segment_seconds = int(self._get("segment_seconds") or 0)
+            segment_seconds = self._segment_seconds()
             if segment_seconds > 0:
                 # 按时长切分：到点优雅收尾（补全 mp4 moov box），主循环会开新分段
                 try:
@@ -366,9 +368,7 @@ class Recorder:
         headers = {"User-Agent": FFMPEG_UA}
         if parsed.netloc:
             headers["Referer"] = f"{parsed.scheme}://{parsed.netloc}/"
-        segment_seconds = 0
-        if bool(self._get("segment_enabled")):
-            segment_seconds = int(self._get("segment_seconds") or 0)
+        segment_seconds = self._segment_seconds()
         stop_evt = asyncio.Event()
         subtitle_task = None
         if bool(self._get("write_time_subtitle")) and self._effective_quality() != "audio":
