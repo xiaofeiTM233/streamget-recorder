@@ -34,6 +34,7 @@ FFMPEG_UA = (
 )
 _TIME_RE = re.compile(r"time=(\d+):(\d+):(\d+(?:\.\d+)?)")
 _BITRATE_RE = re.compile(r"bitrate=\s*([\d.]+)\s*([kmg]?)bits/s")
+_URL_RE = re.compile(r"(https?://[^/\s'\"]+)/[^\s'\"]*")
 _MAX_CONSECUTIVE_FAILURES = 10  # 连续失败上限：结束后交还轮询调度器处理
 _GRACEFUL_STOP_TIMEOUT = 10.0  # 等 ffmpeg 收到 'q' 后自行收尾的秒数
 
@@ -620,7 +621,9 @@ class Recorder:
                 if not piece or piece.startswith(("frame=", "size=")):
                     continue  # 纯进度行
                 if self._FFMPEG_WARN_RE.search(piece):
-                    logger.warning("房间 #{} FFmpeg: {}（正在录制 {}）", self.room_id, piece, rel_path.name)
+                    # 分片 URL 的签名 token 很长且无排查价值，日志里折叠为域名
+                    brief = _URL_RE.sub(r"\1/…", piece)
+                    logger.warning("房间 #{} FFmpeg: {}（正在录制 {}）", self.room_id, brief, rel_path.name)
                 m = _TIME_RE.search(piece)
                 if m:
                     stats["duration"] = int(m[1]) * 3600 + int(m[2]) * 60 + float(m[3])
